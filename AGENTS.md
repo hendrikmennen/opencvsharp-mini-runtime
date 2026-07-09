@@ -42,7 +42,7 @@ Use when `eng/opencvsharp.patch` changes.
 
 ```bash
 tmp=$(mktemp -d)
-git clone --depth 1 --branch 4.11.0.20250507 https://github.com/shimat/opencvsharp "$tmp/opencvsharp"
+git clone --depth 1 --branch 4.13.0.20260627 https://github.com/shimat/opencvsharp "$tmp/opencvsharp"
 cd "$tmp/opencvsharp"
 git apply --check /path/to/repo/eng/opencvsharp.patch
 ```

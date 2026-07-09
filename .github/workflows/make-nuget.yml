@@ -7,7 +7,8 @@ on:
   workflow_dispatch:
 
 env:
-  NUGET_VERSION_PREFIX: 4.13.0
+  # Keep in sync with OPENCVSHARP_VERSION in opencvsharp.yml.
+  NUGET_VERSION: 4.13.0.20260627
 
 permissions:
   packages: write
@@ -53,7 +54,7 @@ jobs:
 
     - name: Build NuGet package
       env:
-        VERSION: ${{ env.NUGET_VERSION_PREFIX }}.${{ github.run_number }}
+        VERSION: ${{ env.NUGET_VERSION }}
       run: |
         set -euo pipefail
 
