@@ -2,15 +2,26 @@ diff --git a/src/OpenCvSharpExtern/CMakeLists.txt b/src/OpenCvSharpExtern/CMakeL
 index 5614c70..c72a6c1 100644
 --- a/src/OpenCvSharpExtern/CMakeLists.txt
 +++ b/src/OpenCvSharpExtern/CMakeLists.txt
-@@ -10,7 +10,7 @@ IF(APPLE)
+@@ -10,16 +10,9 @@ IF(APPLE)
      link_directories(/usr/local/lib /opt/homebrew/lib)
  ENDIF()
  
 -file(GLOB OPENCVSHARP_FILES *.cpp)
 +file(GLOB OPENCVSHARP_FILES core*.cpp imgp*.cpp video*.cpp std*.cpp)
  
- # Resolve Eigen3 and HDF5 targets before OpenCV config is loaded.
- # OpenCV's static cmake config references these targets but does not
+-# Resolve Eigen3 and HDF5 targets before OpenCV config is loaded.
+-# OpenCV's static cmake config references these targets but does not
+-# call find_package for them, so they must be pre-defined.
+-# Note: OpenCV's bundled protobuf (libprotobuf) is defined by OpenCV's own
+-# OpenCVModules.cmake — do NOT pre-create it or it will conflict.
+-if(APPLE)
+-	find_package(Eigen3 CONFIG REQUIRED)
+-	find_package(HDF5 CONFIG REQUIRED)
+-endif()
++# Slim build: OpenCV is built with WITH_EIGEN=OFF and no HDF5, so its cmake
++# config does not reference Eigen3/HDF5 targets. No need to find them.
+ 
+ # On Windows, OpenCV is built as a static library; tell the Windows Pack config to look for static libs.
 @@ -38,6 +38,10 @@ endif()
  
  find_package(OpenCV REQUIRED)
