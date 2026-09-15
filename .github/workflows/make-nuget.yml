@@ -7,8 +7,12 @@ on:
   workflow_dispatch:
 
 env:
-  # Keep in sync with OPENCVSHARP_VERSION in opencvsharp.yml.
-  NUGET_VERSION: 4.13.0.20260627
+  # Derived from OPENCVSHARP_VERSION in opencvsharp.yml (4.13.0.20260627).
+  # NuGet allows only four version segments, so packaging-only re-releases bump
+  # the last segment. Bump it whenever package content changes without an
+  # upstream version change, otherwise `nuget push --skip-duplicate` silently
+  # drops the new packages.
+  NUGET_VERSION: 4.13.0.20260628
 
 permissions:
   packages: write
