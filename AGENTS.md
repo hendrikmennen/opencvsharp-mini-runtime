@@ -14,10 +14,24 @@ Prioritize runtime portability and end-user machine behavior over CI-only succes
 - `.github/workflows/make-nuget.yml`: downloads OpenCvSharp artifacts, creates runtime NuGet packages, and pushes them.
 - `eng/opencvsharp.patch`: patch applied to upstream `shimat/opencvsharp` tag defined in workflow.
 
+## Build Variants
+Every workflow builds two variants of each OS/arch target:
+
+| Variant | OpenCV `BUILD_LIST` | Extern sources | NuGet id |
+| --- | --- | --- | --- |
+| `mini` | `core,imgproc,video,videoio` | `core*;imgp*;video*;std*` | `OneWare.OpenCvSharp4.runtime.<os>-<arch>` |
+| `extended` | `core,imgproc,video,videoio,features2d,flann,calib3d` | mini + `features2d*;flann*;calib3d*` | `OneWare.OpenCvSharp4.extended.runtime.<os>-<arch>` |
+
+`extended` adds SIFT/ORB/BFMatcher/FlannBasedMatcher (features2d, flann) and
+`findHomography` (calib3d).
+
+The extern source set is selected at configure time through the CMake cache
+variable `OPENCVSHARP_SOURCE_GLOBS` introduced by `eng/opencvsharp.patch`.
+
 ## Critical Coupling Rules
 1. Keep matrix naming aligned across workflows.
-- `opencv.yml` artifact names: `opencv-${os}-${arch}`
-- `opencvsharp.yml` artifact names: `opencvsharp-${os}-${arch}`
+- `opencv.yml` artifact names: `opencv-${variant}-${os}-${arch}`
+- `opencvsharp.yml` artifact names: `opencvsharp-${variant}-${os}-${arch}`
 - `make-nuget.yml` matrix `upstream` values must match these artifact suffixes.
 
 2. Keep upstream versions compatible.
@@ -53,7 +67,7 @@ If `OPENCVSHARP_VERSION` changes, update branch/tag in this check accordingly.
 At minimum, verify YAML parses and key references are consistent.
 
 ```bash
-rg -n "opencv-\$\{\{ matrix\.os \}\}-\$\{\{ matrix\.arch \}\}|opencvsharp-\$\{\{ matrix\.os \}\}-\$\{\{ matrix\.arch \}\}" .github/workflows
+rg -n "opencv-\$\{\{ matrix\.variant \}\}-\$\{\{ matrix\.os \}\}|opencvsharp-\$\{\{ matrix\.variant \}\}-\$\{\{ matrix\.os \}\}" .github/workflows
 ```
 
 If `actionlint` is available, run it:
@@ -73,6 +87,7 @@ actionlint
 - Artifact directory/path mismatch between `opencv.yml` and `opencvsharp.yml`.
 - Adding runtime dependencies but forgetting NuGet inclusion in `make-nuget.yml`.
 - Updating one OS branch logic but not the corresponding matrix variants.
+- Updating the `mini` matrix rows but not the `extended` rows (or vice versa).
 
 ## Quick Context Commands
 ```bash

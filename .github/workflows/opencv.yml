@@ -13,7 +13,6 @@ env:
     -D OPENCV_FORCE_3RDPARTY_BUILD=ON
     -D OPENCV_EXTRA_MODULES_PATH="${{ github.workspace }}/opencv_contrib/modules"
     -D CMAKE_INSTALL_PREFIX="${{ github.workspace }}/opencv/build/install"
-    -D BUILD_LIST=core,imgproc,video,videoio
     -D BUILD_SHARED_LIBS=OFF
     -D BUILD_EXAMPLES=OFF
     -D BUILD_DOCS=OFF
@@ -53,12 +52,21 @@ jobs:
     strategy:
       matrix:
         include:
-        - { os: ubuntu.24.04, arch: x64,   runs-on: ubuntu-24.04 }
-        - { os: ubuntu.24.04, arch: arm64, runs-on: ubuntu-24.04-arm }
-        - { os: osx,          arch: x64,   runs-on: macos-14 }
-        - { os: osx,          arch: arm64, runs-on: macos-14 }
-        - { os: win,          arch: x64,   runs-on: windows-2022 }
-        - { os: win,          arch: arm64, runs-on: windows-11-arm }
+        # variant: mini -> smallest useful runtime (core/imgproc/video/videoio)
+        - { os: ubuntu.24.04, arch: x64,   runs-on: ubuntu-24.04,     variant: mini, modules: 'core,imgproc,video,videoio' }
+        - { os: ubuntu.24.04, arch: arm64, runs-on: ubuntu-24.04-arm, variant: mini, modules: 'core,imgproc,video,videoio' }
+        - { os: osx,          arch: x64,   runs-on: macos-14,         variant: mini, modules: 'core,imgproc,video,videoio' }
+        - { os: osx,          arch: arm64, runs-on: macos-14,         variant: mini, modules: 'core,imgproc,video,videoio' }
+        - { os: win,          arch: x64,   runs-on: windows-2022,     variant: mini, modules: 'core,imgproc,video,videoio' }
+        - { os: win,          arch: arm64, runs-on: windows-11-arm,   variant: mini, modules: 'core,imgproc,video,videoio' }
+        # variant: extended -> mini + features2d/flann/calib3d
+        # (SIFT, ORB, BFMatcher/FlannBasedMatcher, findHomography)
+        - { os: ubuntu.24.04, arch: x64,   runs-on: ubuntu-24.04,     variant: extended, modules: 'core,imgproc,video,videoio,features2d,flann,calib3d' }
+        - { os: ubuntu.24.04, arch: arm64, runs-on: ubuntu-24.04-arm, variant: extended, modules: 'core,imgproc,video,videoio,features2d,flann,calib3d' }
+        - { os: osx,          arch: x64,   runs-on: macos-14,         variant: extended, modules: 'core,imgproc,video,videoio,features2d,flann,calib3d' }
+        - { os: osx,          arch: arm64, runs-on: macos-14,         variant: extended, modules: 'core,imgproc,video,videoio,features2d,flann,calib3d' }
+        - { os: win,          arch: x64,   runs-on: windows-2022,     variant: extended, modules: 'core,imgproc,video,videoio,features2d,flann,calib3d' }
+        - { os: win,          arch: arm64, runs-on: windows-11-arm,   variant: extended, modules: 'core,imgproc,video,videoio,features2d,flann,calib3d' }
 
     steps:
     - name: Checkout OpenCV repo
@@ -143,7 +151,7 @@ jobs:
 
     - name: Configure OpenCV
       run: |
-        EXTRA_ARGS=""
+        EXTRA_ARGS="-D BUILD_LIST=${{ matrix.modules }}"
         if [[ "${{ matrix.os }}" =~ ^ubuntu ]]; then
           # Linux: V4L2 for camera support + FFmpeg for MP4/video file support (self-contained static build)
           # GStreamer disabled for maximum portability (no runtime dependencies)
@@ -151,7 +159,7 @@ jobs:
           FFMPEG_DIR="${{ github.workspace }}/ffmpeg-install"
           export PKG_CONFIG_PATH="$FFMPEG_DIR/lib/pkgconfig:$PKG_CONFIG_PATH"
           
-          EXTRA_ARGS="-D WITH_FFMPEG=ON -D WITH_GSTREAMER=OFF -D WITH_V4L=ON -D WITH_AVFOUNDATION=OFF"
+          EXTRA_ARGS="$EXTRA_ARGS -D WITH_FFMPEG=ON -D WITH_GSTREAMER=OFF -D WITH_V4L=ON -D WITH_AVFOUNDATION=OFF"
           EXTRA_ARGS="$EXTRA_ARGS -D FFMPEG_ROOT=$FFMPEG_DIR"
           EXTRA_ARGS="$EXTRA_ARGS -D PKG_CONFIG_PATH=$FFMPEG_DIR/lib/pkgconfig"
           EXTRA_ARGS="$EXTRA_ARGS -D BUILD_opencv_world=OFF"
@@ -160,7 +168,7 @@ jobs:
 
         elif [[ "${{ matrix.os }}" =~ ^osx ]]; then
           # macOS: AVFoundation-only, no videoio plugins (hardened runtime compatible)
-          EXTRA_ARGS="-D WITH_AVFOUNDATION=ON"
+          EXTRA_ARGS="$EXTRA_ARGS -D WITH_AVFOUNDATION=ON"
           EXTRA_ARGS="$EXTRA_ARGS -D WITH_FFMPEG=OFF"
           EXTRA_ARGS="$EXTRA_ARGS -D WITH_GSTREAMER=OFF"
           EXTRA_ARGS="$EXTRA_ARGS -D WITH_V4L=OFF"
@@ -171,9 +179,9 @@ jobs:
           # Windows: Enable FFmpeg on x64 for deterministic MP4 support.
           # Keep DShow for camera access and fall back to non-FFmpeg on arm64.
           if [[ "${{ matrix.arch }}" == "arm64" ]]; then
-            EXTRA_ARGS="-D WITH_FFMPEG=OFF -D WITH_GSTREAMER=OFF -D WITH_V4L=OFF -D WITH_AVFOUNDATION=OFF"
+            EXTRA_ARGS="$EXTRA_ARGS -D WITH_FFMPEG=OFF -D WITH_GSTREAMER=OFF -D WITH_V4L=OFF -D WITH_AVFOUNDATION=OFF"
           else
-            EXTRA_ARGS="-D WITH_FFMPEG=ON -D WITH_GSTREAMER=OFF -D WITH_V4L=OFF -D WITH_AVFOUNDATION=OFF"
+            EXTRA_ARGS="$EXTRA_ARGS -D WITH_FFMPEG=ON -D WITH_GSTREAMER=OFF -D WITH_V4L=OFF -D WITH_AVFOUNDATION=OFF"
           fi
           EXTRA_ARGS="$EXTRA_ARGS -D WITH_DSHOW=ON"
           if [[ "${{ matrix.arch }}" == "arm64" ]]; then
@@ -191,6 +199,8 @@ jobs:
       run: |
         cd opencv/build
         echo "=== OpenCV Configuration Summary ==="
+        echo "--- Modules (variant: ${{ matrix.variant }}) ---"
+        grep "^BUILD_LIST" CMakeCache.txt || echo "BUILD_LIST: not found"
         echo "--- Video I/O Support ---"
         grep "WITH_FFMPEG" CMakeCache.txt || echo "FFmpeg: not found"
         grep "WITH_GSTREAMER" CMakeCache.txt || echo "GStreamer: not found"
@@ -249,5 +259,5 @@ jobs:
     - name: Upload Artifacts
       uses: actions/upload-artifact@v4
       with:
-        name: opencv-${{ matrix.os }}-${{ matrix.arch }}
+        name: opencv-${{ matrix.variant }}-${{ matrix.os }}-${{ matrix.arch }}
         path: artifacts

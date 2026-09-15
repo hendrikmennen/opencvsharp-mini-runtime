@@ -1,14 +1,13 @@
 diff --git a/src/OpenCvSharpExtern/CMakeLists.txt b/src/OpenCvSharpExtern/CMakeLists.txt
-index 5614c70..c72a6c1 100644
+index 5614c70..8ab44cd 100644
 --- a/src/OpenCvSharpExtern/CMakeLists.txt
 +++ b/src/OpenCvSharpExtern/CMakeLists.txt
-@@ -10,16 +10,9 @@ IF(APPLE)
+@@ -10,17 +10,18 @@ IF(APPLE)
      link_directories(/usr/local/lib /opt/homebrew/lib)
  ENDIF()
  
 -file(GLOB OPENCVSHARP_FILES *.cpp)
-+file(GLOB OPENCVSHARP_FILES core*.cpp imgp*.cpp video*.cpp std*.cpp)
- 
+-
 -# Resolve Eigen3 and HDF5 targets before OpenCV config is loaded.
 -# OpenCV's static cmake config references these targets but does not
 -# call find_package for them, so they must be pre-defined.
@@ -17,16 +16,26 @@ index 5614c70..c72a6c1 100644
 -if(APPLE)
 -	find_package(Eigen3 CONFIG REQUIRED)
 -	find_package(HDF5 CONFIG REQUIRED)
--endif()
++# Slim build: the set of compiled extern sources is selected by
++# OPENCVSHARP_SOURCE_GLOBS (a CMake list of globs) so that several runtime
++# variants can be produced from the same patch. The default is the minimal
++# core/imgproc/video/videoio set.
++if(NOT OPENCVSHARP_SOURCE_GLOBS)
++	set(OPENCVSHARP_SOURCE_GLOBS "core*.cpp;imgp*.cpp;video*.cpp;std*.cpp")
+ endif()
++message(STATUS "OpenCvSharpExtern source globs: ${OPENCVSHARP_SOURCE_GLOBS}")
++file(GLOB OPENCVSHARP_FILES ${OPENCVSHARP_SOURCE_GLOBS})
++
 +# Slim build: OpenCV is built with WITH_EIGEN=OFF and no HDF5, so its cmake
 +# config does not reference Eigen3/HDF5 targets. No need to find them.
  
  # On Windows, OpenCV is built as a static library; tell the Windows Pack config to look for static libs.
-@@ -38,6 +38,10 @@ endif()
+ # Also force /MT (static CRT) to match OpenCV's build configuration, and enable /MP for parallel compilation.
+@@ -38,6 +39,10 @@ endif()
  
  find_package(OpenCV REQUIRED)
  
-+# Slim build: only core, imgproc, video and videoio are built.
++# Slim build: highgui, stitching, ml and opencv_contrib are never built.
 +# Disable code paths for modules that are not available.
 +add_compile_definitions(NO_HIGHGUI NO_STITCHING NO_ML NO_CONTRIB)
 +

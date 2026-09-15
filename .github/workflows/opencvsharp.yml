@@ -23,12 +23,21 @@ jobs:
     strategy:
       matrix:
         include:
-        - { os: ubuntu.24.04, arch: x64,   runs-on: ubuntu-24.04 }
-        - { os: ubuntu.24.04, arch: arm64, runs-on: ubuntu-24.04-arm }
-        - { os: osx,          arch: x64,   runs-on: macos-14 }
-        - { os: osx,          arch: arm64, runs-on: macos-14 }
-        - { os: win,          arch: x64,   runs-on: windows-2022 }
-        - { os: win,          arch: arm64, runs-on: windows-11-arm }
+        # variant: mini -> core/imgproc/video/videoio bindings only
+        - { os: ubuntu.24.04, arch: x64,   runs-on: ubuntu-24.04,     variant: mini, globs: 'core*.cpp;imgp*.cpp;video*.cpp;std*.cpp' }
+        - { os: ubuntu.24.04, arch: arm64, runs-on: ubuntu-24.04-arm, variant: mini, globs: 'core*.cpp;imgp*.cpp;video*.cpp;std*.cpp' }
+        - { os: osx,          arch: x64,   runs-on: macos-14,         variant: mini, globs: 'core*.cpp;imgp*.cpp;video*.cpp;std*.cpp' }
+        - { os: osx,          arch: arm64, runs-on: macos-14,         variant: mini, globs: 'core*.cpp;imgp*.cpp;video*.cpp;std*.cpp' }
+        - { os: win,          arch: x64,   runs-on: windows-2022,     variant: mini, globs: 'core*.cpp;imgp*.cpp;video*.cpp;std*.cpp' }
+        - { os: win,          arch: arm64, runs-on: windows-11-arm,   variant: mini, globs: 'core*.cpp;imgp*.cpp;video*.cpp;std*.cpp' }
+        # variant: extended -> mini + features2d/flann/calib3d bindings
+        # (SIFT, ORB, BFMatcher/FlannBasedMatcher, findHomography)
+        - { os: ubuntu.24.04, arch: x64,   runs-on: ubuntu-24.04,     variant: extended, globs: 'core*.cpp;imgp*.cpp;video*.cpp;std*.cpp;features2d*.cpp;flann*.cpp;calib3d*.cpp' }
+        - { os: ubuntu.24.04, arch: arm64, runs-on: ubuntu-24.04-arm, variant: extended, globs: 'core*.cpp;imgp*.cpp;video*.cpp;std*.cpp;features2d*.cpp;flann*.cpp;calib3d*.cpp' }
+        - { os: osx,          arch: x64,   runs-on: macos-14,         variant: extended, globs: 'core*.cpp;imgp*.cpp;video*.cpp;std*.cpp;features2d*.cpp;flann*.cpp;calib3d*.cpp' }
+        - { os: osx,          arch: arm64, runs-on: macos-14,         variant: extended, globs: 'core*.cpp;imgp*.cpp;video*.cpp;std*.cpp;features2d*.cpp;flann*.cpp;calib3d*.cpp' }
+        - { os: win,          arch: x64,   runs-on: windows-2022,     variant: extended, globs: 'core*.cpp;imgp*.cpp;video*.cpp;std*.cpp;features2d*.cpp;flann*.cpp;calib3d*.cpp' }
+        - { os: win,          arch: arm64, runs-on: windows-11-arm,   variant: extended, globs: 'core*.cpp;imgp*.cpp;video*.cpp;std*.cpp;features2d*.cpp;flann*.cpp;calib3d*.cpp' }
 
     steps:
     - name: Checkout
@@ -43,7 +52,7 @@ jobs:
         echo "Latest opencv run ID: $RUN_ID"  
           
         echo "Downloading artifact 'opencv' from run ${RUN_ID}"  
-        gh run download -R ${{ github.repository }} $RUN_ID --name opencv-${{ matrix.os }}-${{ matrix.arch }} --dir opencv
+        gh run download -R ${{ github.repository }} $RUN_ID --name opencv-${{ matrix.variant }}-${{ matrix.os }}-${{ matrix.arch }} --dir opencv
 
         echo "::group::OpenCV Artifacts"
         ls -lR opencv
@@ -107,6 +116,7 @@ jobs:
         cmake \
           -D CMAKE_INSTALL_PREFIX="${{ github.workspace }}/opencvsharp/build" \
           -D OpenCV_DIR="$OpenCV_DIR" \
+          -D OPENCVSHARP_SOURCE_GLOBS="${{ matrix.globs }}" \
           "$@" \
           ../src
 
@@ -196,5 +206,5 @@ jobs:
     - name: Upload Artifacts
       uses: actions/upload-artifact@v4
       with:
-        name: opencvsharp-${{ matrix.os }}-${{ matrix.arch }}
+        name: opencvsharp-${{ matrix.variant }}-${{ matrix.os }}-${{ matrix.arch }}
         path: artifacts

@@ -24,12 +24,20 @@ jobs:
     strategy:
       matrix:
         include:
-        - { os: ubuntu.24.04, arch: x64,   upstream: ubuntu.24.04-x64 }
-        - { os: ubuntu.24.04, arch: arm64, upstream: ubuntu.24.04-arm64 }
-        - { os: osx,          arch: x64,   upstream: osx-x64 }
-        - { os: osx,          arch: arm64, upstream: osx-arm64 }
-        - { os: win,          arch: x64,   upstream: win-x64 }
-        - { os: win,          arch: arm64, upstream: win-arm64 }
+        # variant: mini -> OneWare.OpenCvSharp4.runtime.<os>-<arch>
+        - { os: ubuntu.24.04, arch: x64,   variant: mini, upstream: mini-ubuntu.24.04-x64,   pkg_id: OneWare.OpenCvSharp4.runtime.ubuntu.24.04-x64 }
+        - { os: ubuntu.24.04, arch: arm64, variant: mini, upstream: mini-ubuntu.24.04-arm64, pkg_id: OneWare.OpenCvSharp4.runtime.ubuntu.24.04-arm64 }
+        - { os: osx,          arch: x64,   variant: mini, upstream: mini-osx-x64,            pkg_id: OneWare.OpenCvSharp4.runtime.osx-x64 }
+        - { os: osx,          arch: arm64, variant: mini, upstream: mini-osx-arm64,          pkg_id: OneWare.OpenCvSharp4.runtime.osx-arm64 }
+        - { os: win,          arch: x64,   variant: mini, upstream: mini-win-x64,            pkg_id: OneWare.OpenCvSharp4.runtime.win-x64 }
+        - { os: win,          arch: arm64, variant: mini, upstream: mini-win-arm64,          pkg_id: OneWare.OpenCvSharp4.runtime.win-arm64 }
+        # variant: extended -> OneWare.OpenCvSharp4.extended.runtime.<os>-<arch>
+        - { os: ubuntu.24.04, arch: x64,   variant: extended, upstream: extended-ubuntu.24.04-x64,   pkg_id: OneWare.OpenCvSharp4.extended.runtime.ubuntu.24.04-x64 }
+        - { os: ubuntu.24.04, arch: arm64, variant: extended, upstream: extended-ubuntu.24.04-arm64, pkg_id: OneWare.OpenCvSharp4.extended.runtime.ubuntu.24.04-arm64 }
+        - { os: osx,          arch: x64,   variant: extended, upstream: extended-osx-x64,            pkg_id: OneWare.OpenCvSharp4.extended.runtime.osx-x64 }
+        - { os: osx,          arch: arm64, variant: extended, upstream: extended-osx-arm64,          pkg_id: OneWare.OpenCvSharp4.extended.runtime.osx-arm64 }
+        - { os: win,          arch: x64,   variant: extended, upstream: extended-win-x64,            pkg_id: OneWare.OpenCvSharp4.extended.runtime.win-x64 }
+        - { os: win,          arch: arm64, variant: extended, upstream: extended-win-arm64,          pkg_id: OneWare.OpenCvSharp4.extended.runtime.win-arm64 }
 
     steps:
     - name: Download OpenCvSharp Artifacts
@@ -58,12 +66,21 @@ jobs:
       run: |
         set -euo pipefail
 
-        PKG_ID="OneWare.OpenCvSharp4.runtime.${{ matrix.os }}-${{ matrix.arch }}"
+        PKG_ID="${{ matrix.pkg_id }}"
         AUTHOR="Hendrik Mennen"
         LICENSE="Apache-2.0"
         GIT_URL="https://github.com/${{ github.repository }}"
         TAGS="OneWare OpenCV OpenCvSharp OpenCvSharp4"
         YEAR=$(date +%Y)
+
+        case "${{ matrix.variant }}" in
+          extended )
+            MODULES="core, imgproc, video, videoio, features2d, flann and calib3d (SIFT, ORB, BFMatcher, findHomography)"
+            ;;
+          * )
+            MODULES="core, imgproc, video and videoio"
+            ;;
+        esac
 
         case "${{ matrix.os }}" in
           win* )
@@ -132,8 +149,8 @@ jobs:
             <title>${PKG_ID} native bindings</title>
             <authors>${AUTHOR}</authors>
             <requireLicenseAcceptance>true</requireLicenseAcceptance>
-            <description>Native binding for OpenCvSharp4 to work on ${RUNTIME_RID}.</description>
-            <summary>Native binding for OpenCvSharp4 to work on ${RUNTIME_RID}.</summary>
+            <description>Native binding for OpenCvSharp4 to work on ${RUNTIME_RID}. Includes ${MODULES}.</description>
+            <summary>Native binding for OpenCvSharp4 to work on ${RUNTIME_RID}. Includes ${MODULES}.</summary>
             <copyright>Copyright ${YEAR}</copyright>
             <license type="expression">${LICENSE}</license>
             <projectUrl>${GIT_URL}</projectUrl>
@@ -162,7 +179,7 @@ jobs:
     - name: Upload nupkg artifact
       uses: actions/upload-artifact@v4
       with:
-        name: nuget-${{ matrix.os }}-${{ matrix.arch }}
+        name: nuget-${{ matrix.variant }}-${{ matrix.os }}-${{ matrix.arch }}
         path: nupkgs/*.nupkg
         if-no-files-found: error
 
