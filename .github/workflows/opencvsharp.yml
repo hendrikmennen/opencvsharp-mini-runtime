@@ -181,7 +181,8 @@ jobs:
         mkdir artifacts && cd artifacts && mkdir lib test
         if [[ "${{ matrix.os }}" =~ ^win ]]; then
           cp -r ../opencvsharp/build/OpenCvSharpExtern/Release/OpenCvSharpExtern.* ./lib
-          # Include OpenCV FFmpeg runtime DLL(s) so file-video decoding works on target machines.
+          # Include the OpenCV FFmpeg runtime DLL so file-video decoding works on target machines.
+          # opencv.yml ships exactly the one versioned DLL that OpenCV loads at runtime.
           if [[ -d ../opencv/ffmpeg ]]; then
             cp -v ../opencv/ffmpeg/opencv_videoio_ffmpeg*.dll ./lib/ || true
           else

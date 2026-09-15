@@ -238,13 +238,25 @@ jobs:
         mkdir artifacts
         cp -r opencv/build/install/* artifacts
         
-        # Include FFmpeg videoio runtime DLLs for Windows builds.
-        # These DLLs are loaded at runtime and are not always copied to the install tree for static builds.
-        if [[ "${{ matrix.os }}" =~ ^win ]]; then
+        # Include the FFmpeg videoio runtime DLL for Windows builds.
+        # It is loaded at runtime and is not always copied to the install tree for static builds.
+        #
+        # OpenCV loads exactly one helper DLL, named
+        # opencv_videoio_ffmpeg<major><minor><patch>_64.dll (see cap_ffmpeg_impl).
+        # opencv/build also contains the unversioned 32-bit and 64-bit downloads from
+        # 3rdparty/ffmpeg, which are never loaded — copying them wastes ~53 MB per package.
+        if [[ "${{ matrix.os }}" =~ ^win && "${{ matrix.arch }}" != "arm64" ]]; then
           mkdir -p artifacts/ffmpeg
-          find opencv/build -type f -iname "opencv_videoio_ffmpeg*.dll" -print -exec cp -v {} artifacts/ffmpeg/ \; || true
-          echo "Windows FFmpeg videoio DLLs included:"
-          ls -la artifacts/ffmpeg || true
+          FFMPEG_DLL="opencv_videoio_ffmpeg${OPENCV_VERSION//./}_64.dll"
+          FFMPEG_SRC="$(find opencv/build -type f -name "$FFMPEG_DLL" | head -n1)"
+          if [[ -z "$FFMPEG_SRC" ]]; then
+            echo "::error::${FFMPEG_DLL} not found under opencv/build"
+            find opencv/build -type f -iname "opencv_videoio_ffmpeg*.dll" || true
+            exit 1
+          fi
+          cp -v "$FFMPEG_SRC" artifacts/ffmpeg/
+          echo "Windows FFmpeg videoio DLL included:"
+          ls -la artifacts/ffmpeg
         fi
 
         # Include FFmpeg static libraries for Linux builds
