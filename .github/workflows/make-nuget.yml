@@ -191,6 +191,8 @@ jobs:
     name: Push to NuGet.org
     needs: make-nuget
     runs-on: ubuntu-24.04
+    permissions:
+      id-token: write # needed for trusted publishing
 
     steps:
       - name: Download nupkg artifact
@@ -205,13 +207,21 @@ jobs:
           ls -lR nupkgs
           echo "::endgroup::"
 
+      # Trusted publishing: exchanges the GitHub token for a NuGet key that is valid for one hour.
+      # The policy is configured on nuget.org for this repository and the name of this file.
+      - name: NuGet login
+        uses: NuGet/login@v1
+        id: login
+        with:
+          user: hendrikm
+
       - name: Push to NuGet.org
         run: |
           set -euo pipefail
           echo "Pushing to NuGet.org..."
           for nupkg in nupkgs/*.nupkg; do
             echo "Pushing $nupkg"
-            dotnet nuget push "$nupkg" --source https://api.nuget.org/v3/index.json --api-key "${{ secrets.NUGET_API_KEY }}" --skip-duplicate
+            dotnet nuget push "$nupkg" --source https://api.nuget.org/v3/index.json --api-key "${{ steps.login.outputs.NUGET_API_KEY }}" --skip-duplicate
           done
           echo "Push completed."
 
